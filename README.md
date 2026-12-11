@@ -1,22 +1,31 @@
-# 🎬 MovieDatabase: PostgreSQL Film ve Kullanıcı Etkileşim Sistemi
+# MovieDatabase
 
-Bu proje, bir sosyal film platformu (Letterboxd benzeri) için tasarlanmış kapsamlı bir ilişkisel veritabanı yönetim sistemidir. Kullanıcı etkileşimi, film analizi ve otomatik veri yönetimi üzerine odaklanmıştır.
+PostgreSQL ve PL/pgSQL ile geliştirilmiş, sosyal film takip platformlarına yönelik ilişkisel veritabanı şeması. Tablo kısıtlamaları, trigger'lar, analitik view'lar, içerik tabanlı öneri fonksiyonları ve örnek verileri içerir.
 
-## 🚀 Öne Çıkan Teknik Özellikler
+## Veritabanı Şeması
 
-* **Gelişmiş Öneri Mantığı:** Kullanıcının en çok izlediği türe göre henüz izlemediği filmleri öneren `film_oner_favori_ture_gore` gibi PL/pgSQL fonksiyonları içerir.
-* **Veri Bütünlüğü ve Otomasyon:** * `spam_engelleme`: Kullanıcıların aynı filme birden fazla yorum yapmasını engelleyen bir tetikleyici (trigger).
-    * `clean_user_data`: Kayıt sırasında kullanıcı adlarını ve e-postalarını otomatik olarak formatlar.
-* **Analitik Görünümler (Views):** * `yonetmen_karnesi`: Yönetmen performansını ve ortalama puanlarını takip eder.
-    * `pasif_kullanici_alarmi`: Platformla 90 günden fazla etkileşime girmeyen kullanıcıları tespit eder.
+- **Katalog:** `film`, `actor`, `director`, `genre`, `language`, `film_actor`, `film_genre`, `film_stats`
+- **Kullanıcılar:** `user_account`, `subscriber` (`Standard`, `Gold`, `Premium`), `guest_user`
+- **Etkileşim:** `review` (1–10 arası puan kısıtlamalı), `watch_history`
 
-## 🛠️ Veritabanı Şeması
+## PL/pgSQL Fonksiyonları ve Trigger'lar
 
-Şema, normalizasyon ve performans kriterlerine göre oluşturulmuştur:
-- **Temel Varlıklar:** `film`, `actor` (aktör), `director` (yönetmen), `genre` (tür), `language` (dil).
-- **Kullanıcı Sistemi:** `user_account`, `subscriber` (Standart, Gold, Premium üyelik tipleri) ve `guest_user` (ziyaretçi).
-- **Etkileşimler:** `review` (1-10 arası puan doğrulama sistemli yorumlar) ve `watch_history` (izleme geçmişi).
+- `favori_tur_bul(p_user_id)`: `watch_history` verisine göre kullanıcının en çok izlediği film türünü döndürür.
+- `film_oner_favori_ture_gore(p_user_id)`: Kullanıcının favori türündeki henüz izlemediği en yüksek puanlı filmi önerir.
+- `film_basari_durumu(puan)`: Filmin ortalama puanını başarı kategorilerine ayırır.
+- `trg_user_standardization` (`clean_user_data`): Yeni kayıt sırasında e-posta adresini küçük harfe çevirir; `display_name` boşsa `username` değerini atar.
+- `yorum_spam_kontrol` (`spam_engelleme`): Aynı kullanıcının aynı filme birden fazla yorum yapmasını engeller.
 
+## Analitik Görünümler (Views)
 
-Bu proje, veritabanı şemasını, verileri ve fonksiyonları korumak amacıyla PostgreSQL Backup (yedek) formatında (.sql) yüklenmiştir.
-Görüntülemek veya çaılştırmak için dosyayı indirmeniz gerekir.
+- `yonetmen_karnesi`: Yönetmen bazlı film sayısı ve ortalama puan özetini çıkarır.
+- `yorum_akisi`: Kullanıcı, film, puan ve yorum bilgilerini birleştirerek tarihe göre sıralı akış sunar.
+- `pasif_kullanici_alarmi`: Son 90 gündür izleme kaydı bulunmayan kullanıcıları listeler.
+
+## Kurulum
+
+Yeni bir PostgreSQL veritabanı oluşturup şemayı ve örnek verileri yüklemek için:
+
+```bash
+createdb movie_db
+psql -d movie_db -f movie_database.sql
